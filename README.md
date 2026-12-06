@@ -132,3 +132,96 @@ The generated files will be located in the current working directory in a new di
 Note that while the simulation worlds' locations have been chosen to be geographically similar to
 the envrionments depicted, the simulations are wholly fictional locations; the generated tiles
 will not mesh seamlessly into any satellite map of the region depicted.
+
+## MuJoCo
+
+`clearpath_mujoco` runs a `robot.yaml` in [MuJoCo](https://mujoco.org). It currently supports the
+R100 platform with the Hokuyo UST, Intel RealSense and Stereolabs ZED sensors.
+
+### Building with ROS 2 Jazzy
+
+The `*_cpr_vendor` packages in [`vendor/`](vendor) download pinned upstream packages at configure
+time and install them into the ROS Python path. The MuJoCo wheel is CPython 3.12 and Linux x86_64
+only. The C++ plugins link the `libmujoco` shipped in that wheel when no system package is found.
+
+[`deps.repos`](clearpath_mujoco/deps.repos) imports the matching `clearpath_common` and
+`clearpath_config`. Install Git LFS first, since `clearpath_common` stores meshes in it:
+
+```bash
+sudo apt install git-lfs
+cd ~/mujoco_ws/src
+git clone -b rc/jazzy/2.10 https://github.com/clearpathrobotics/clearpath_simulator.git
+vcs import --input clearpath_simulator/clearpath_mujoco/deps.repos .
+cd ~/mujoco_ws
+rosdep install -r --from-paths src -i -y
+colcon build --symlink-install --packages-up-to clearpath_mujoco \
+  --allow-overriding clearpath_config \
+  $(colcon list --base-paths src/clearpath_common --names-only)
+source install/setup.bash
+ros2 launch clearpath_mujoco simulation.launch.py headless:=true
+```
+
+If a Pixi build left second copies of `clearpath_common` and `clearpath_config` in
+`clearpath_simulator/deps/`, add a `COLCON_IGNORE` file there so colcon does not find duplicate
+packages.
+
+### Building with Pixi
+
+The self-contained [Pixi](https://pixi.sh) environment needs no ROS install. It builds the vendor
+packages using Python 3.12 on Linux x86_64.
+
+Build once. This imports `clearpath_common` and `clearpath_config` into `deps/`:
+
+```bash
+cd clearpath_mujoco
+pixi run build
+```
+
+Put a `robot.yaml` in the setup path (default `~/clearpath/`), for example:
+
+```yaml
+serial_number: r100-0000
+version: 0
+system:
+  hosts:
+    - hostname: cpr-r100-0000
+      ip: 192.168.131.1
+  ros2:
+    namespace: r100_0000
+platform:
+  controller: ps4
+  mcu:
+    protocol: proton
+sensors:
+  lidar2d:
+    - model: hokuyo_ust
+      parent: chassis_link
+      xyz: [0.3922, 0.0, 0.1856]
+  camera:
+    - model: intel_realsense
+      parent: chassis_link
+      xyz: [0.45, 0.0, 0.25]
+      ros_parameters:
+        intel_realsense:
+          device_type: d435
+```
+
+Launch the simulation. It regenerates the launch and parameter files in the setup path on every run:
+
+```bash
+pixi run sim                                    # with the MuJoCo viewer
+pixi run sim headless:=true
+pixi run sim setup_path:=/path/to/setup/        # another setup path; keep the trailing slash
+```
+
+The environment uses CycloneDDS, so run other ROS tools through `pixi run` or `pixi shell`. To drive:
+
+```bash
+pixi run ros2 topic pub -r 20 /r100_0000/cmd_vel geometry_msgs/msg/TwistStamped \
+  "{header: {frame_id: base_link}, twist: {linear: {x: 0.2}}}"
+```
+
+Sensors publish under `/<namespace>/sensors/` and odometry on `/<namespace>/platform/odom`.
+
+The world, not the robot, publishes `/clock`. A custom world must host the `mujoco.clock` plugin
+as [`worlds/empty.xml`](clearpath_mujoco/worlds/empty.xml) does, or nodes using sim time never start.
