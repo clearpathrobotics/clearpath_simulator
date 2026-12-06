@@ -1,0 +1,72 @@
+[workspace]
+name = "clearpath_mujoco"
+description = "Reference environment to build and run the Clearpath MuJoCo simulator"
+channels = ["robostack-jazzy", "conda-forge"]
+platforms = ["linux-64"]
+
+[activation]
+scripts = ["activate_gpu.sh"]
+
+[activation.env]
+RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp"
+
+[tasks]
+deps = { cmd = "mkdir -p ../deps && vcs import --input deps.repos ../deps", inputs = ["deps.repos"] }
+
+build = { cmd = """colcon build --symlink-install \
+  --base-paths \
+    deps/clearpath_config \
+    deps/clearpath_common/clearpath_common \
+    deps/clearpath_common/clearpath_control \
+    deps/clearpath_common/clearpath_generator_common \
+    deps/clearpath_common/clearpath_manipulators \
+    deps/clearpath_common/clearpath_manipulators_description \
+    deps/clearpath_common/clearpath_platform_description \
+    deps/clearpath_common/clearpath_sensors_description \
+    clearpath_generator_mujoco \
+    clearpath_mujoco \
+    mujoco_ros2_plugins \
+    vendor \
+  --allow-overriding clearpath_config clearpath_common clearpath_control clearpath_generator_common \
+    clearpath_manipulators clearpath_manipulators_description clearpath_platform_description \
+    clearpath_sensors_description \
+  --cmake-args -DBUILD_TESTING=OFF""", cwd = "..", depends-on = ["deps"] }
+
+# Reads robot.yaml from setup_path (default ~/clearpath/) and regenerates the launch files there
+sim = { cmd = """bash -c 'source install/setup.bash && \
+  ros2 launch clearpath_mujoco simulation.launch.py "$@"' --""", cwd = "..", depends-on = ["build"] }
+
+[dependencies]
+python = "3.12.*"
+c-compiler = "*"
+cxx-compiler = "*"
+cmake = "*"
+ninja = "*"
+pkg-config = "*"
+colcon-common-extensions = "*"
+vcstool = "*"
+
+ros-jazzy-ros-base = "*"
+ros-jazzy-rmw-cyclonedds-cpp = "*"
+ros-jazzy-ros2-control = "*"
+ros-jazzy-xacro = "*"
+
+# Source packages in the build task override this release
+ros-jazzy-clearpath-common = "==2.9.17"
+ros-jazzy-clearpath-config = "*"
+
+# Meshes for the camera models in clearpath_sensors_description
+ros-jazzy-realsense2-description = "*"
+ros-jazzy-zed-description = "*"
+
+# Native graphics libraries used by the camera plugin
+glfw = ">=3.5.1,<4"
+libegl-devel = ">=1.7.0,<2"
+libgl-devel = ">=1.7.0,<2"
+# Converts the COLLADA meshes MuJoCo cannot load
+pycollada = ">=0.9.3,<1"
+
+# mujoco-lidar dependencies that do not build from PyPI
+evdev = "*"
+scipy = "*"
+matplotlib-base = "*"

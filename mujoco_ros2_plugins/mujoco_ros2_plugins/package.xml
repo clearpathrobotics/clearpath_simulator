@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>mujoco_ros2_plugins</name>
+  <version>2.9.6</version>
+  <description>
+    Meta package grouping the MuJoCo ros2 plugins (ros2_control, clock, sensors).
+  </description>
+  <maintainer email="lcamero@clearpathrobotics.com">Luis Camero</maintainer>
+  <maintainer email="tbaltovski@clearpathrobotics.com">Tony Baltovski</maintainer>
+  <license>BSD</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>mujoco_ros2_control_plugin</exec_depend>
+  <exec_depend>mujoco_clock_plugin</exec_depend>
+  <exec_depend>mujoco_odometry_plugin</exec_depend>
+  <exec_depend>mujoco_laserscan_plugin</exec_depend>
+  <exec_depend>mujoco_camera_plugin</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
