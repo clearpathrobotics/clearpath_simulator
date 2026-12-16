@@ -37,7 +37,7 @@ from clearpath_config.common.types.exception import (
     UnsupportedMiddlewareException,
     UnsupportedPlatformException,
 )
-from clearpath_generator_common.common import BaseGenerator
+from clearpath_generator_common.common import BaseGenerator, GenerationDisabled
 from clearpath_generator_gz.param.generator import GzParamGenerator
 
 
@@ -46,6 +46,8 @@ def main():
         setup_path = BaseGenerator.get_args()
         gpg = GzParamGenerator(setup_path)
         gpg.generate()
+    except GenerationDisabled as err:
+        print(err)
     except UnsupportedAccessoryException as err:
         print(f'[ERROR] Unable to generate gz parameters: {err}')
     except UnsupportedMiddlewareException as err:
