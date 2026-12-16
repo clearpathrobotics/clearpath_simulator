@@ -1,0 +1,10 @@
+<library path="mujoco_ros2_control_plugin">
+  <class name="mujoco_ros2_control_plugin/MujocoSystem"
+         type="mujoco_ros2_control_plugin::MujocoSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      ros2_control hardware that reads/writes a MuJoCo model/data owned by the
+      mujoco.ros2_control engine plugin.
+    </description>
+  </class>
+</library>

@@ -1,6 +1,10 @@
 devel/
 logs/
 build/
+install/
+log/
+# Imported by the clearpath_mujoco Pixi deps task
+/deps/
 bin/
 lib/
 msg_gen/
